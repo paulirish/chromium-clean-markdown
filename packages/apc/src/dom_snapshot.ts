@@ -122,7 +122,7 @@ export function indexDomSnapshot(snapshot: DOMSnapshot): DOMSnapshotIndex {
     const backendNodeIds = nodes.backendNodeId ?? [];
     const attributes = nodes.attributes ?? [];
     const count = nodeNames.length;
-    const resolved = new Array<DOMNode | undefined>(count);
+    const resolved = Array.from<DOMNode | undefined>({length: count});
     const stack: number[] = [];
 
     for (let i = 0; i < count; i++) {

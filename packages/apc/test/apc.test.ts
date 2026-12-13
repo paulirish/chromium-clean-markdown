@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import {fromJson, toBinary} from '@bufbuild/protobuf';
+import {create, fromJson, toBinary} from '@bufbuild/protobuf';
 import {
   AnnotatedPageContentSchema,
   AnnotatedRole,
   ContentAttributeType,
+  ContentNodeSchema,
   decodeAnnotatedPageContent,
   extractAllText,
   findContentRoot,
@@ -58,26 +59,24 @@ test('decodeAnnotatedPageContent decodes base64, base64url, and Uint8Array', () 
 });
 
 test('tree helpers isolate dominant content root and find roles', () => {
-  const articleCard = {
-    childrenNodes: [{
-      childrenNodes: [],
-      contentAttributes: {contentData: {case: 'textData', value: {textContent: 'Short card'}}},
-    }],
-    contentAttributes: {annotatedRoles: [AnnotatedRole.ARTICLE], contentData: {case: undefined}},
-  } as unknown as ContentNode;
+  const makeTextNode = (textContent: string): ContentNode =>
+    create(ContentNodeSchema, {
+      contentAttributes: {contentData: {case: 'textData', value: {textContent}}},
+    });
 
-  const main = {
-    childrenNodes: [{
-      childrenNodes: [],
-      contentAttributes: {contentData: {case: 'textData', value: {textContent: 'Primary page content '.repeat(5)}}},
-    }],
-    contentAttributes: {annotatedRoles: [AnnotatedRole.MAIN], contentData: {case: undefined}},
-  } as unknown as ContentNode;
+  const articleCard = create(ContentNodeSchema, {
+    childrenNodes: [makeTextNode('Short card')],
+    contentAttributes: {annotatedRoles: [AnnotatedRole.ARTICLE]},
+  });
 
-  const root = {
+  const main = create(ContentNodeSchema, {
+    childrenNodes: [makeTextNode('Primary page content '.repeat(5))],
+    contentAttributes: {annotatedRoles: [AnnotatedRole.MAIN]},
+  });
+
+  const root = create(ContentNodeSchema, {
     childrenNodes: [articleCard, main],
-    contentAttributes: {contentData: {case: undefined}},
-  } as unknown as ContentNode;
+  });
 
   assert.strictEqual(findContentRoot(root), main);
   assert.deepStrictEqual(findNodesByRole(root, AnnotatedRole.ARTICLE), [articleCard]);
@@ -107,10 +106,9 @@ test('indexDomSnapshot correlates ContentNode to DOM ancestors and attributes in
   const index = indexDomSnapshot(snapshot);
   assert.deepStrictEqual(index.nodes.map(n => n.nodeName), ['CODE', 'PRE', 'BODY']);
 
-  const contentNode = {
-    childrenNodes: [],
-    contentAttributes: {commonAncestorDomNodeId: 103, contentData: {case: undefined}},
-  } as unknown as ContentNode;
+  const contentNode = create(ContentNodeSchema, {
+    contentAttributes: {commonAncestorDomNodeId: 103},
+  });
 
   const domNode = index.getForContentNode(contentNode);
   assert.ok(domNode);
@@ -133,7 +131,7 @@ test('indexDomSnapshot correlates ContentNode to DOM ancestors and attributes in
 test('indexDomSnapshot handles deep DOM nesting without stack overflow', () => {
   const depth = 15000;
   const parentIndex = Array.from({length: depth}, (_, i) => i - 1);
-  const nodeName = new Array(depth).fill(0);
+  const nodeName = Array.from({length: depth}, () => 0);
   const backendNodeId = Array.from({length: depth}, (_, i) => i + 1);
   const index = indexDomSnapshot({
     strings: ['DIV'],

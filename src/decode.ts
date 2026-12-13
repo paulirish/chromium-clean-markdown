@@ -34,14 +34,11 @@ export interface ConvertToMarkdownOptions {
 
 const {
   CONTENT_ATTRIBUTE_TEXT,
-  CONTENT_ATTRIBUTE_IMAGE,
-  CONTENT_ATTRIBUTE_ANCHOR,
   CONTENT_ATTRIBUTE_ORDERED_LIST,
   CONTENT_ATTRIBUTE_UNORDERED_LIST,
   CONTENT_ATTRIBUTE_TABLE,
   CONTENT_ATTRIBUTE_TABLE_ROW,
   CONTENT_ATTRIBUTE_HEADING,
-  CONTENT_ATTRIBUTE_CONTAINER,
   CONTENT_ATTRIBUTE_PARAGRAPH,
 } = ContentAttributeType;
 
@@ -400,7 +397,7 @@ export const AnnotationParser = {
   isPermalinkText(text: string): boolean {
     const cleaned = text.trim().toLowerCase();
     if (!cleaned) return true;
-    if (/^[#¶§🔗\s]+$/.test(cleaned)) return true;
+    if (/^[#¶§🔗\s]+$/u.test(cleaned)) return true;
     return cleaned === 'permalink' || cleaned === 'link';
   },
 

@@ -1,13 +1,18 @@
 #!/usr/bin/env node
 import {decodeAnnotatedPageContent, convertToMarkdown, parseProtoToAST} from './decode.ts';
+import type {AnnotatedPageContent} from 'chromium-annotated-page-content';
 import {INLINE_CODE_CLOSE_MARKER, INLINE_CODE_OPEN_MARKER, PRE_CLOSE_MARKER, PRE_OPEN_MARKER} from './semantic_markers.ts';
 
 export {decodeAnnotatedPageContent, convertToMarkdown, parseProtoToAST};
 export type {ConvertToMarkdownOptions, DOMSnapshot, DOMSnapshotDocument, DOMSnapshotNodeTree} from './decode.ts';
 
+export interface EvaluatablePage {
+  evaluate<Arg>(pageFunction: (arg: Arg) => Promise<void> | void, arg: Arg): Promise<void>;
+}
+
 // AnnotatedPageContent has no semantic represnetation of these things. 
 // But they are important enough that we gotta do this.
-export async function injectSemanticMarkers(page: any) {
+export async function injectSemanticMarkers(page: EvaluatablePage) {
   await page.evaluate(({
     preOpenMarker,
     preCloseMarker,
@@ -88,7 +93,7 @@ export async function processPage(url: string) {
   return decodeAnnotatedPageContent(base64Content);
 }
 
-function outputResult(decodedProto: any, toMarkdown: boolean) {
+function outputResult(decodedProto: AnnotatedPageContent, toMarkdown: boolean) {
   if (toMarkdown) {
     console.log(convertToMarkdown(decodedProto));
   } else {

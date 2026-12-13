@@ -38,7 +38,8 @@
     "test:cdp": "pnpm --filter chromium-annotated-page-content build && node --test test/cdp.test.ts && node --test test/turndown-cdp.test.ts",
     "test:compatibility": "pnpm --filter chromium-annotated-page-content build && RUN_ALL_TURNDOWN_TESTS=1 node --test test/turndown-cdp.test.ts",
     "test": "pnpm run test:unit && pnpm run test:cdp",
-    "preflight": "pnpm run build && pnpm -r typecheck && pnpm --filter chromium-annotated-page-content test:unit && node --test \"test/!(*cdp).test.ts\" && node --test test/cdp.test.ts && node --test test/turndown-cdp.test.ts",
+    "lint": "oxlint",
+    "preflight": "pnpm run build && pnpm -r typecheck && pnpm run lint && pnpm --filter chromium-annotated-page-content test:unit && node --test \"test/!(*cdp).test.ts\" && node --test test/cdp.test.ts && node --test test/turndown-cdp.test.ts",
     "update-proto": "pnpm --filter chromium-annotated-page-content update-proto",
     "build": "pnpm --filter chromium-annotated-page-content build && tsdown src/index.ts src/decode.ts --dts --format esm --out-dir dist",
     "prepack": "tsdown src/index.ts src/decode.ts --dts --format esm --out-dir dist"
@@ -53,6 +54,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/turndown": "^5.0.6",
+    "oxlint": "^1.97.0",
     "tsdown": "^0.23.7",
     "turndown": "^7.2.5",
     "turndown-plugin-gfm": "^1.0.2",
