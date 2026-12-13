@@ -15,7 +15,7 @@ Unlike generic HTML-to-Markdown parsers (e.g. Turndown) that convert the entire 
 npx chromium-clean-markdown [--json] <URL>
 ```
 
-(Or from a monorepo checkout after `pnpm run build`: `node packages/chromium-clean-markdown/src/index.ts [--json] <URL>`)
+(Or from a local checkout after `pnpm run build`: `node src/index.ts [--json] <URL>`)
 
 ### Options:
 * `--json`: Output the raw decoded `AnnotatedPageContent` protobuf as JSON instead of Markdown (Markdown is the default).

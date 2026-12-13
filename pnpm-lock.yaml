@@ -6,32 +6,14 @@ settings:
 
 importers:
 
-  .: {}
-
-  packages/apc:
-    dependencies:
-      '@bufbuild/protobuf':
-        specifier: ^2.17.0
-        version: 2.17.0
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.6
-        version: 26.6.6
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(typescript@7.0.2)
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
-  packages/chromium-clean-markdown:
+  .:
     dependencies:
       '@bufbuild/protobuf':
         specifier: ^2.17.0
         version: 2.17.0
       chromium-annotated-page-content:
-        specifier: workspace:*
-        version: link:../apc
+        specifier: workspace:^
+        version: link:packages/apc
     devDependencies:
       '@types/node':
         specifier: ^26.6.6
@@ -55,6 +37,25 @@ importers:
       playwright:
         specifier: 1.65.1
         version: 1.65.1
+
+  packages/apc:
+    dependencies:
+      '@bufbuild/protobuf':
+        specifier: ^2.17.0
+        version: 2.17.0
+      devtools-protocol:
+        specifier: ^0.0.1770789
+        version: 0.0.1770789
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      tsdown:
+        specifier: ^0.23.7
+        version: 0.23.7(typescript@7.0.2)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
 
 packages:
 
@@ -355,6 +356,9 @@ packages:
 
   defu@6.1.7:
     resolution: {integrity: sha512-7z22QmUWiQ/2d0KkdYmANbRUVABpZ9SNYyH5vx6PZ+nE5bcC0l7uFvEfHlyld/HcGBFTL536ClDt3DEcSlEJAQ==}
+
+  devtools-protocol@0.0.1770789:
+    resolution: {integrity: sha512-jGvbTlg3285TgxWakXFmABtQGMZw418awqKsa7/Hu1ebHINdJGvvRgxlzt51OB+T+VKQ1jNVql+NSAYbqqtxCQ==}
 
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
@@ -701,6 +705,8 @@ snapshots:
   cac@7.1.0: {}
 
   defu@6.1.7: {}
+
+  devtools-protocol@0.0.1770789: {}
 
   dts-resolver@3.0.0: {}
 

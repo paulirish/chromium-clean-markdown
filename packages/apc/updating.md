@@ -28,14 +28,14 @@ Scan the diff for the following:
 
 ### A. Breaking Changes
 * **What to look for:** Renamed fields, deleted fields (often marked as `reserved`), or changed types.
-* **Action:** Search the codebase (`packages/apc/src/` and `packages/chromium-clean-markdown/src/`) to see if we access those modified/deleted fields. If we do, update our parsing logic and re-exports to preserve compatibility.
+* **Action:** Search the codebase (`packages/apc/src/` and `src/`) to see if we access those modified/deleted fields. If we do, update our parsing logic and re-exports to preserve compatibility.
 
 ### B. Opportunities for Higher-Fidelity Extraction & Markdown
 * **What to look for:**
   * New attributes added to `ContentAttributeType` (e.g. dialogs, lists, tables).
   * New roles added to `AnnotatedRole` (e.g. structural layout markers).
   * New layout properties in `Geometry` or styling properties in `TextStyle`.
-* **Action:** Evaluate if new schemas/enums should be re-exported from `packages/apc/src/index.ts` and whether `packages/chromium-clean-markdown/src/decode.ts` can use them to improve output Markdown quality (e.g., filtering out layout noise like cookie modals, extracting real image/media URLs, styling headings, or improving list structure).
+* **Action:** Evaluate if new schemas/enums should be re-exported from `packages/apc/src/index.ts` and whether `src/decode.ts` can use them to improve output Markdown quality (e.g., filtering out layout noise like cookie modals, extracting real image/media URLs, styling headings, or improving list structure).
 
 ---
 
@@ -55,8 +55,8 @@ pnpm run preflight
 
 If you identify opportunities in Step 2:
 1. Update `packages/apc/src/index.ts` if new APC schemas/enums should be exposed at top-level.
-2. Update `packages/chromium-clean-markdown/src/decode.ts` to use the new proto fields/enums.
-3. Add new test cases or mock fixtures in `packages/apc/test/` or `packages/chromium-clean-markdown/test/` to cover the new features.
+2. Update `src/decode.ts` to use the new proto fields/enums.
+3. Add new test cases or mock fixtures in `packages/apc/test/` or `test/` to cover the new features.
 4. Verify `pnpm run preflight` passes.
 
 ---

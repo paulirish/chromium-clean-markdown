@@ -12,8 +12,16 @@ import {
   findNodesByRole,
   indexDomSnapshot,
 } from '../src/index.ts';
+import type {Protocol} from 'devtools-protocol';
 import type {ContentNode, DOMSnapshot} from '../src/index.ts';
 import {PageContextSchema} from '../src/proto.ts';
+
+type AssertAssignable<T, _U extends T> = true;
+const _cdpDomSnapshotIsAssignable: AssertAssignable<
+  DOMSnapshot,
+  Protocol.DOMSnapshot.CaptureSnapshotResponse
+> = true;
+void _cdpDomSnapshotIsAssignable;
 
 test('decodeAnnotatedPageContent decodes base64, base64url, and Uint8Array', () => {
   const payload = fromJson(AnnotatedPageContentSchema, {
