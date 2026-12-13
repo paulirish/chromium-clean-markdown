@@ -28,6 +28,8 @@ const EXPECTED_PASSING_TESTS = [
   'fenced pre/code block',
   'pre/code block fenced with ~',
   'not escaping ~~~',
+  'fenced pre/code block with language',
+  'empty pre does not throw error',
   'comment',
   'pre/code with comment',
   'whitespace between inline elements',
@@ -42,6 +44,8 @@ const EXPECTED_PASSING_TESTS = [
   'non-markdown inline elements',
   'text separated by a space in an element',
   'triple tildes inside code',
+  'triple ticks inside code',
+  'four ticks inside code',
   'preformatted code with leading whitespace',
   'preformatted code with trailing whitespace',
   'preformatted code loosely surrounded'
@@ -85,9 +89,6 @@ test('Run Turndown cases against CDP getAnnotatedPageContent', async (t) => {
 
     for (const tc of testCases) {
       const isPassing = EXPECTED_PASSING_TESTS.includes(tc.name || '');
-      if (!runAll && !isPassing) {
-        continue;
-      }
 
       await t.test(tc.name || 'unnamed case', async () => {
         // Navigate to a data URL with the input HTML
@@ -107,7 +108,15 @@ test('Run Turndown cases against CDP getAnnotatedPageContent', async (t) => {
         }
 
         const expectedGfm = turndownGfm.turndown(tc.inputHtml);
-        assert.strictEqual(actualMd.trim(), expectedGfm.trim(), `Output mismatch for case "${tc.name}"`);
+        if (runAll || isPassing) {
+          assert.strictEqual(actualMd.trim(), expectedGfm.trim(), `Output mismatch for case "${tc.name}"`);
+        } else {
+          assert.notStrictEqual(
+            actualMd.trim(),
+            expectedGfm.trim(),
+            `Case "${tc.name}" now passes — add it to EXPECTED_PASSING_TESTS`,
+          );
+        }
       });
     }
   } finally {

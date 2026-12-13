@@ -42,7 +42,7 @@
     "preflight": "pnpm run build && pnpm -r typecheck && pnpm run lint && pnpm --filter chromium-annotated-page-content test:unit && node --test \"test/!(*cdp).test.ts\" && node --test test/cdp.test.ts && node --test test/turndown-cdp.test.ts",
     "update-proto": "pnpm --filter chromium-annotated-page-content update-proto",
     "build": "pnpm --filter chromium-annotated-page-content build && tsdown src/index.ts src/decode.ts --dts --format esm --out-dir dist",
-    "prepack": "tsdown src/index.ts src/decode.ts --dts --format esm --out-dir dist"
+    "prepack": "pnpm run build"
   },
   "dependencies": {
     "chromium-annotated-page-content": "workspace:^"

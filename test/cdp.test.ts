@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import fs from 'node:fs';
 import {create} from '@bufbuild/protobuf';
 import {capturePage, convertToMarkdown, decodeAnnotatedPageContent} from '../src/index.ts';
 import {AnnotationParser} from '../src/decode.ts';
@@ -150,9 +149,6 @@ test('CDP Page.getAnnotatedPageContent on mock-page.html', async () => {
   assert.ok(content, 'Content should not be empty');
 
   const md = convertToMarkdown(decoded, {domSnapshot});
-
-  const snapshotPath = path.resolve(__dirname, 'fixtures/mock-page-distilled.md');
-  fs.writeFileSync(snapshotPath, md, 'utf8');
 
   assert.ok(md.startsWith('Mock Page Title'), 'Should prepend title as standalone line');
   assert.ok(md.includes('**Table: Mock Table Caption**'), 'Should prepend table name/caption');

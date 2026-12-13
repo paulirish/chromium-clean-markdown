@@ -94,7 +94,7 @@ Because `AnnotatedPageContent` throws away raw HTML tag names in favor of render
 - Blink collapses `<b>`, `<strong>`, `<i>`, `<em>`, and `<u>` into a **single emphasis boolean**, which we render as `**bold**`.
 - Without `{domSnapshot}` (for example, `--base64-stdin` payloads), `<blockquote>`, `<pre>`, and `<code>` elements flatten to regular text/paragraphs. Passing `{domSnapshot}` recovers all three cleanly with no DOM mutation.
 
-We test against Turndown's suite in [`test/turndown-cdp.test.ts`](https://github.com/paulirish/chromium-clean-markdown/blob/main/test/turndown-cdp.test.ts): `pnpm test` runs the 37 syntax cases we expect to match verbatim alongside our CDP layout stress tests, while `pnpm run test:compatibility` runs all 139 Turndown cases for gap analysis.
+We test against Turndown's suite in [`test/turndown-cdp.test.ts`](https://github.com/paulirish/chromium-clean-markdown/blob/main/test/turndown-cdp.test.ts): `pnpm test` runs all 139 cases (verifying the 41 expected-passing syntax cases and flagging any newly passing gaps alongside our CDP layout stress tests), while `pnpm run test:compatibility` outputs full mismatch diffs across all 139 cases.
 
 To pull the latest `common_quality_data.proto` from Chromium `main` and regenerate the TypeScript bindings, see [updating.md](https://github.com/paulirish/chromium-clean-markdown/blob/main/packages/apc/updating.md).
 
