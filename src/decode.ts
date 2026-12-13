@@ -1,11 +1,32 @@
-import {fromBinary, create} from '@bufbuild/protobuf';
-import {AnnotatedPageContentSchema, AnnotatedRole, ContentAttributeType, TextSize, TableRowType, ContentNodeSchema} from './proto/common_quality_data_pb.js';
-import type {ContentNode, AnnotatedPageContent, TextInfo, ImageInfo, AnchorData, TableData, IframeData, MathData} from './proto/common_quality_data_pb.js';
+import {create} from '@bufbuild/protobuf';
+import {
+  AnnotatedRole,
+  ContentAttributeType,
+  ContentNodeSchema,
+  TableRowType,
+  TextSize,
+  decodeAnnotatedPageContent,
+  extractAllText,
+  findContentRoot,
+  findNodeByRoles,
+  findNodesByRole,
+} from 'chromium-annotated-page-content';
+import type {
+  AnchorData,
+  AnnotatedPageContent,
+  ContentNode,
+  IframeData,
+  ImageInfo,
+  MathData,
+  TableData,
+  TextInfo,
+} from 'chromium-annotated-page-content';
 import {INLINE_CODE_CLOSE_MARKER, INLINE_CODE_OPEN_MARKER, PRE_CLOSE_MARKER, PRE_OPEN_MARKER} from './semantic_markers.ts';
-import {indexDomSnapshot} from './dom_snapshot.ts';
+import {indexMarkdownDomSemantics} from './dom_snapshot.ts';
 import type {DOMSnapshot, NodeSemantics, PreSemantics} from './dom_snapshot.ts';
 
 export type {DOMSnapshot, DOMSnapshotDocument, DOMSnapshotNodeTree} from './dom_snapshot.ts';
+export {decodeAnnotatedPageContent};
 
 export interface ConvertToMarkdownOptions {
   domSnapshot?: DOMSnapshot;
@@ -13,14 +34,11 @@ export interface ConvertToMarkdownOptions {
 
 const {
   CONTENT_ATTRIBUTE_TEXT,
-  CONTENT_ATTRIBUTE_IMAGE,
-  CONTENT_ATTRIBUTE_ANCHOR,
   CONTENT_ATTRIBUTE_ORDERED_LIST,
   CONTENT_ATTRIBUTE_UNORDERED_LIST,
   CONTENT_ATTRIBUTE_TABLE,
   CONTENT_ATTRIBUTE_TABLE_ROW,
   CONTENT_ATTRIBUTE_HEADING,
-  CONTENT_ATTRIBUTE_CONTAINER,
   CONTENT_ATTRIBUTE_PARAGRAPH,
 } = ContentAttributeType;
 
@@ -147,64 +165,11 @@ function hasSemanticMarker(text: string): boolean {
 }
 
 export const AnnotationParser = {
-  decodeAnnotatedPageContent(base64String: string): AnnotatedPageContent {
-    const buffer = Buffer.from(base64String, 'base64');
-    return fromBinary(AnnotatedPageContentSchema, buffer);
-  },
-
-  findNodeByRoles(node: ContentNode, roles: AnnotatedRole[]): ContentNode | null {
-    const attrs = node.contentAttributes;
-    if (attrs?.annotatedRoles) {
-      for (const r of roles) {
-        if (attrs.annotatedRoles.includes(r)) {
-          return node;
-        }
-      }
-    }
-
-    if (node.childrenNodes) {
-      for (const child of node.childrenNodes) {
-        const found = this.findNodeByRoles(child, roles);
-        if (found) return found;
-      }
-    }
-    return null;
-  },
-
-  findNodesByRole(node: ContentNode, role: AnnotatedRole, matches: ContentNode[] = []): ContentNode[] {
-    if (node.contentAttributes?.annotatedRoles?.includes(role)) {
-      matches.push(node);
-    }
-    for (const child of node.childrenNodes || []) {
-      this.findNodesByRole(child, role, matches);
-    }
-    return matches;
-  },
-
-  findContentRoot(root: ContentNode): ContentNode {
-    const textLength = (node: ContentNode) => this.extractAllText(node).length;
-    const largestNodeWithRole = (role: AnnotatedRole): ContentNode | null => {
-      return this.findNodesByRole(root, role)
-        .reduce<ContentNode | null>((largest, candidate) => {
-          return !largest || textLength(candidate) > textLength(largest) ? candidate : largest;
-        }, null);
-    };
-    const dominatesPage = (node: ContentNode | null): node is ContentNode => !!node && textLength(node) >= textLength(root) / 2;
-
-    // Landmark roles can appear on small promotional or client-rendered page
-    // shells before the actual content. Select the largest meaningful MAIN,
-    // rather than relying on document traversal order.
-    const largestMain = largestNodeWithRole(AnnotatedRole.MAIN);
-    if (dominatesPage(largestMain)) return largestMain;
-
-    // A page can use <article> for small embedded cards. If no MAIN dominates,
-    // use a dominant article as the next-best proxy for primary content.
-    const largestArticle = largestNodeWithRole(AnnotatedRole.ARTICLE);
-
-    // When several small article cards are the only ARTICLE landmarks, retain
-    // the page root. The parser already removes NAV and FOOTER subtrees.
-    return dominatesPage(largestArticle) ? largestArticle : root;
-  },
+  decodeAnnotatedPageContent,
+  findNodeByRoles,
+  findNodesByRole,
+  findContentRoot,
+  extractAllText,
 
   textSizeToHeadingLevel(size: number | undefined): number {
     if (size === TextSize.XL) return 1;
@@ -235,20 +200,6 @@ export const AnnotationParser = {
       }
     }
     return inlines;
-  },
-
-  extractAllText(node: ContentNode): string {
-    let text = '';
-    const attrs = node.contentAttributes;
-    if (attrs?.contentData.case === 'textData') {
-      text += attrs.contentData.value.textContent || '';
-    }
-    if (node.childrenNodes) {
-      for (const child of node.childrenNodes) {
-        text += this.extractAllText(child);
-      }
-    }
-    return text;
   },
 
   nodeSemantics(node: ContentNode, state: ParserState): NodeSemantics | undefined {
@@ -446,7 +397,7 @@ export const AnnotationParser = {
   isPermalinkText(text: string): boolean {
     const cleaned = text.trim().toLowerCase();
     if (!cleaned) return true;
-    if (/^[#¶§🔗\s]+$/.test(cleaned)) return true;
+    if (/^[#¶§🔗\s]+$/u.test(cleaned)) return true;
     return cleaned === 'permalink' || cleaned === 'link';
   },
 
@@ -783,7 +734,7 @@ export const AnnotationParser = {
       insideCodeBlock: false,
       insideInlineCode: false,
       currentUrl: decodedProto.mainFrameData?.url,
-      domSemantics: options?.domSnapshot ? indexDomSnapshot(options.domSnapshot) : undefined,
+      domSemantics: options?.domSnapshot ? indexMarkdownDomSemantics(options.domSnapshot) : undefined,
       activeBlockquoteIds: new Set<number>(),
     };
 
@@ -1066,10 +1017,6 @@ export const MarkdownSerializer = {
     return md.trim();
   },
 };
-
-export function decodeAnnotatedPageContent(base64String: string): AnnotatedPageContent {
-  return AnnotationParser.decodeAnnotatedPageContent(base64String);
-}
 
 export function parseProtoToAST(decodedProto: AnnotatedPageContent, options?: ConvertToMarkdownOptions): ASTDocument {
   return AnnotationParser.parseProtoToAST(decodedProto, options);

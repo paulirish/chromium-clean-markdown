@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [
+    "dist",
+    "packages/apc/dist",
+    "packages/apc/src/proto",
+    "submodules"
+  ],
+  "env": {
+    "node": true,
+    "browser": true,
+    "builtin": true
+  },
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^.*$"
+      }
+    ],
+    "no-explicit-any": "error",
+    "typescript/no-restricted-types": [
+      "error",
+      {
+        "types": {
+          "unknown": "Restrict weak/imprecise unknown type usages."
+        }
+      }
+    ]
+  }
+}

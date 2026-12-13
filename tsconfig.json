@@ -21,6 +21,7 @@
     "test/**/*"
   ],
   "exclude": [
-    "submodules/**/*"
+    "submodules/**/*",
+    "packages/**/*"
   ]
 }

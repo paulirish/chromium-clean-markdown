@@ -11,8 +11,6 @@ const __dirname = path.dirname(__filename);
 const PROTO_URL = 'https://chromium.googlesource.com/chromium/src/+/main/components/optimization_guide/proto/features/common_quality_data.proto?format=TEXT';
 const PROTO_DIR = path.resolve(__dirname, 'proto');
 const PROTO_FILE = path.join(PROTO_DIR, 'common_quality_data.proto');
-const JS_FILE = path.join(PROTO_DIR, 'common_quality_data_pb.js');
-const TS_FILE = path.join(PROTO_DIR, 'common_quality_data_pb.d.ts');
 
 async function fetchProto() {
   console.log(`Fetching latest proto from ${PROTO_URL}...`);
@@ -47,8 +45,8 @@ async function main() {
   try {
     await fetchProto();
     generateBuf();
-  } catch (error: any) {
-    console.error('Error:', error.message);
+  } catch (error) {
+    console.error('Error:', error instanceof Error ? error.message : String(error));
     process.exit(1);
   }
 }

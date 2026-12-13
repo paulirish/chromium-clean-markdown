@@ -70,7 +70,7 @@ const proto = await processPage('https://web.dev/articles/lcp');
 const markdown = convertToMarkdown(proto);
 ```
 
-Or bring your own CDP session with the **zero-dependency `chromium-clean-markdown/decode` subpath** (no Playwright import, `@bufbuild/protobuf` bundled) and zero DOM mutation:
+Or bring your own CDP session with the **Playwright-free `chromium-clean-markdown/decode` subpath** (built on [`chromium-annotated-page-content`](https://github.com/paulirish/chromium-clean-markdown/tree/main/packages/apc)) and zero DOM mutation:
 
 ```ts
 import {
@@ -96,8 +96,8 @@ Because `AnnotatedPageContent` throws away raw HTML tag names in favor of render
 - Blink collapses `<b>`, `<strong>`, `<i>`, `<em>`, and `<u>` into a **single emphasis boolean**, which we render as `**bold**`.
 - Without `{domSnapshot}`, `<blockquote>` elements flatten to normal paragraphs (and `--base64-stdin` payloads without the DOM marker pass emit `<pre>` and `<code>` as regular text). Passing `{domSnapshot}` recovers all three cleanly with no DOM mutation.
 
-We test against Turndown's suite in [`test/turndown-cdp.test.ts`](./test/turndown-cdp.test.ts): `pnpm test` runs the 37 syntax cases we expect to match verbatim alongside our CDP layout stress tests, while `pnpm run test:compatibility` runs all 139 Turndown cases for gap analysis.
+We test against Turndown's suite in [`test/turndown-cdp.test.ts`](https://github.com/paulirish/chromium-clean-markdown/blob/main/test/turndown-cdp.test.ts): `pnpm test` runs the 37 syntax cases we expect to match verbatim alongside our CDP layout stress tests, while `pnpm run test:compatibility` runs all 139 Turndown cases for gap analysis.
 
-To pull the latest `common_quality_data.proto` from Chromium `main` and regenerate the TypeScript bindings, see [updating.md](./updating.md).
+To pull the latest `common_quality_data.proto` from Chromium `main` and regenerate the TypeScript bindings, see [updating.md](https://github.com/paulirish/chromium-clean-markdown/blob/main/packages/apc/updating.md).
 
 [![npm version](https://img.shields.io/npm/v/chromium-clean-markdown.svg)](https://www.npmjs.com/package/chromium-clean-markdown)

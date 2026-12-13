@@ -3,67 +3,61 @@ import assert from 'node:assert';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
+import {create} from '@bufbuild/protobuf';
 import {fetchDistilledBase64, decodeAnnotatedPageContent, convertToMarkdown} from '../src/index.ts';
 import {AnnotationParser} from '../src/decode.ts';
-import {AnnotatedRole} from '../src/proto/common_quality_data_pb.js';
+import {AnnotatedRole, ContentNodeSchema} from 'chromium-annotated-page-content';
+import type {ContentNode} from 'chromium-annotated-page-content';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+function textNode(textContent: string): ContentNode {
+  return create(ContentNodeSchema, {
+    contentAttributes: {contentData: {case: 'textData', value: {textContent}}},
+  });
+}
+
 test('prefers the main landmark over an earlier inline article card', () => {
-  const articleCard = {
-    childrenNodes: [{
-      childrenNodes: [],
-      contentAttributes: {contentData: {case: 'textData', value: {textContent: 'How I made cookies'}}},
-    }],
-    contentAttributes: {annotatedRoles: [AnnotatedRole.ARTICLE], contentData: {case: undefined}},
-  } as any;
-  const main = {
-    childrenNodes: [{
-      childrenNodes: [],
-      contentAttributes: {contentData: {case: 'textData', value: {textContent: 'The actual page content'}}},
-    }],
-    contentAttributes: {annotatedRoles: [AnnotatedRole.MAIN], contentData: {case: undefined}},
-  } as any;
-  const root = {childrenNodes: [articleCard, main], contentAttributes: {contentData: {case: undefined}}} as any;
+  const articleCard = create(ContentNodeSchema, {
+    childrenNodes: [textNode('How I made cookies')],
+    contentAttributes: {annotatedRoles: [AnnotatedRole.ARTICLE]},
+  });
+  const main = create(ContentNodeSchema, {
+    childrenNodes: [textNode('The actual page content')],
+    contentAttributes: {annotatedRoles: [AnnotatedRole.MAIN]},
+  });
+  const root = create(ContentNodeSchema, {childrenNodes: [articleCard, main]});
 
   assert.strictEqual(AnnotationParser.findContentRoot(root), main);
 });
 
 test('prefers the largest main landmark over an earlier preview main', () => {
-  const main = (text: string) => ({
-    childrenNodes: [{
-      childrenNodes: [],
-      contentAttributes: {contentData: {case: 'textData', value: {textContent: text}}},
-    }],
-    contentAttributes: {annotatedRoles: [AnnotatedRole.MAIN], contentData: {case: undefined}},
-  }) as any;
+  const main = (text: string): ContentNode =>
+    create(ContentNodeSchema, {
+      childrenNodes: [textNode(text)],
+      contentAttributes: {annotatedRoles: [AnnotatedRole.MAIN]},
+    });
   const preview = main('Preview content.');
   const primary = main('Actual page content. '.repeat(20));
-  const root = {
-    childrenNodes: [preview, primary],
-    contentAttributes: {contentData: {case: undefined}},
-  } as any;
+  const root = create(ContentNodeSchema, {childrenNodes: [preview, primary]});
 
   assert.strictEqual(AnnotationParser.findContentRoot(root), primary);
 });
 
 test('keeps the full proto tree when article landmarks are only small cards', () => {
-  const card = (text: string) => ({
-    childrenNodes: [{
-      childrenNodes: [],
-      contentAttributes: {contentData: {case: 'textData', value: {textContent: text}}},
-    }],
-    contentAttributes: {annotatedRoles: [AnnotatedRole.ARTICLE], contentData: {case: undefined}},
-  }) as any;
-  const root = {
+  const card = (text: string): ContentNode =>
+    create(ContentNodeSchema, {
+      childrenNodes: [textNode(text)],
+      contentAttributes: {annotatedRoles: [AnnotatedRole.ARTICLE]},
+    });
+  const root = create(ContentNodeSchema, {
     childrenNodes: [
-      {childrenNodes: [], contentAttributes: {contentData: {case: 'textData', value: {textContent: 'Actual page content. '.repeat(20)}}}},
+      textNode('Actual page content. '.repeat(20)),
       card('How I made cookies'),
       card('Yummy cookies'),
     ],
-    contentAttributes: {contentData: {case: undefined}},
-  } as any;
+  });
 
   assert.strictEqual(AnnotationParser.findContentRoot(root), root);
 });

@@ -33,34 +33,32 @@
     "node": ">=24.11.0"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test:unit": "node --test \"test/!(*cdp).test.ts\"",
-    "test:cdp": "node --test test/cdp.test.ts && node --test test/turndown-cdp.test.ts",
-    "test:compatibility": "RUN_ALL_TURNDOWN_TESTS=1 node --test test/turndown-cdp.test.ts",
+    "typecheck": "pnpm --filter chromium-annotated-page-content build && pnpm -r typecheck",
+    "test:unit": "pnpm --filter chromium-annotated-page-content build && pnpm --filter chromium-annotated-page-content test:unit && node --test \"test/!(*cdp).test.ts\"",
+    "test:cdp": "pnpm --filter chromium-annotated-page-content build && node --test test/cdp.test.ts && node --test test/turndown-cdp.test.ts",
+    "test:compatibility": "pnpm --filter chromium-annotated-page-content build && RUN_ALL_TURNDOWN_TESTS=1 node --test test/turndown-cdp.test.ts",
     "test": "pnpm run test:unit && pnpm run test:cdp",
-    "preflight": "pnpm typecheck && pnpm run build && pnpm test",
-    "update-proto": "node src/update-proto.ts",
-    "build": "tsdown src/index.ts src/decode.ts --dts --format esm --out-dir dist",
-    "prepack": "pnpm run build"
+    "lint": "oxlint",
+    "preflight": "pnpm run build && pnpm -r typecheck && pnpm run lint && pnpm --filter chromium-annotated-page-content test:unit && node --test \"test/!(*cdp).test.ts\" && node --test test/cdp.test.ts && node --test test/turndown-cdp.test.ts",
+    "update-proto": "pnpm --filter chromium-annotated-page-content update-proto",
+    "build": "pnpm --filter chromium-annotated-page-content build && tsdown src/index.ts src/decode.ts --dts --format esm --out-dir dist",
+    "prepack": "tsdown src/index.ts src/decode.ts --dts --format esm --out-dir dist"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "chromium-annotated-page-content": "workspace:^"
   },
   "optionalDependencies": {
     "playwright": "1.65.1"
   },
   "devDependencies": {
-    "@bufbuild/protobuf": "2.17.0",
     "@types/node": "^26.6.6",
     "@types/turndown": "^5.0.6",
+    "oxlint": "^1.97.0",
     "tsdown": "^0.23.7",
     "turndown": "^7.2.5",
     "turndown-plugin-gfm": "^1.0.2",
     "typescript": "^7.0.2"
-  },
-  "tsdown": {
-    "deps": {
-      "onlyBundle": [
-        "@bufbuild/protobuf"
-      ]
-    }
   },
   "packageManager": "pnpm@10.30.3"
 }

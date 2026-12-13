@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {convertToMarkdown} from '../src/index.ts';
 import {fromJson} from '@bufbuild/protobuf';
-import {AnnotatedPageContentSchema} from '../src/proto/common_quality_data_pb.js';
+import {AnnotatedPageContentSchema} from 'chromium-annotated-page-content';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

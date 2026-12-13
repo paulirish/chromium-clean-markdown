@@ -4,27 +4,38 @@ on:
   push:
     tags:
       - 'v*'
+      - 'apc-v*'
 
-permissions:
-  id-token: write # Required for OIDC provenance authentication
-  contents: read  # Required for repository checkout
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   publish:
+    name: Publish
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Required for OIDC provenance authentication
+      contents: read  # Required for repository checkout
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
+          persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
-          cache: 'pnpm'
+          node-version: '24'
+          package-manager-cache: false
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
@@ -36,5 +47,14 @@ jobs:
       - name: Preflight check
         run: xvfb-run --auto-servernum pnpm run preflight
 
-      - name: Publish to npm
-        run: npm publish --provenance --access public --registry https://registry.npmjs.org/
+      - name: Publish chromium-annotated-page-content to npm
+        if: startsWith(github.ref, 'refs/tags/apc-v')
+        run: |
+          pnpm --filter chromium-annotated-page-content pack --pack-destination /tmp/npm-publish
+          npm publish /tmp/npm-publish/*.tgz --provenance --access public --registry https://registry.npmjs.org/
+
+      - name: Publish chromium-clean-markdown to npm
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          pnpm --filter chromium-clean-markdown pack --pack-destination /tmp/npm-publish
+          npm publish /tmp/npm-publish/*.tgz --provenance --access public --registry https://registry.npmjs.org/

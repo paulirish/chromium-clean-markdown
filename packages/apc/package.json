@@ -1,0 +1,48 @@
+{
+  "name": "chromium-annotated-page-content",
+  "version": "0.1.0",
+  "description": "Decode, query, and correlate Chromium's AnnotatedPageContent (Page.getAnnotatedPageContent) protobuf with DOMSnapshot.",
+  "author": "Paul Irish",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/paulirish/chromium-clean-markdown.git",
+    "directory": "packages/apc"
+  },
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./proto": {
+      "types": "./dist/proto.d.mts",
+      "default": "./dist/proto.mjs"
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsdown src/index.ts src/proto.ts --dts --format esm --out-dir dist",
+    "test:unit": "node --test \"test/*.test.ts\"",
+    "test": "pnpm run test:unit",
+    "update-proto": "node src/update-proto.ts",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "devtools-protocol": "^0.0.1770789"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsdown": "^0.23.7",
+    "typescript": "^7.0.2"
+  }
+}
