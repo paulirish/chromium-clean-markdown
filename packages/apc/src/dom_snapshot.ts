@@ -1,20 +1,9 @@
 import type {Protocol} from 'devtools-protocol';
 import type {ContentNode} from './proto/common_quality_data_pb.js';
 
-export type DOMSnapshotNodeTree = Pick<
-  Protocol.DOMSnapshot.NodeTreeSnapshot,
-  'parentIndex' | 'nodeType' | 'nodeName' | 'nodeValue' | 'backendNodeId' | 'attributes'
->;
-
-export interface DOMSnapshotDocument
-  extends Partial<Omit<Protocol.DOMSnapshot.DocumentSnapshot, 'nodes'>> {
-  nodes: DOMSnapshotNodeTree;
-}
-
-export interface DOMSnapshot {
-  documents: DOMSnapshotDocument[];
-  strings: Protocol.DOMSnapshot.CaptureSnapshotResponse['strings'];
-}
+export type DOMSnapshotNodeTree = Protocol.DOMSnapshot.NodeTreeSnapshot;
+export type DOMSnapshotDocument = Protocol.DOMSnapshot.DocumentSnapshot;
+export type DOMSnapshot = Protocol.DOMSnapshot.CaptureSnapshotResponse;
 
 export interface DOMNodeSnapshot {
   /** CDP backend DOM node ID (`commonAncestorDomNodeId` in APC), or `0` if unavailable. */

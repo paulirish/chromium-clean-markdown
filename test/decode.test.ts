@@ -181,11 +181,32 @@ test('convertToMarkdown uses domSnapshot for inline code, fenced pre with langua
   const domSnapshot: DOMSnapshot = {
     strings,
     documents: [{
+      documentURL: 0,
+      title: 0,
+      baseURL: 0,
+      contentLanguage: 0,
+      encodingName: 0,
+      publicId: 0,
+      systemId: 0,
+      frameId: 0,
       nodes: {
         parentIndex: [-1, 0, 1, 1, 3, 0, 5, 6, 6, 0, 9, 0, 11, 12, 11, 14, 11, 16, 17],
         nodeName:    [ 0, 1, 2, 3, 2, 4, 3, 2, 2, 4, 2, 7,  1,  2,  1,  2,  7,  1,  2],
         backendNodeId: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
         attributes:  [[], [], [], [], [], [], [5, 6], [], [], [], [], [], [], [], [], [], [], [], []],
+      },
+      layout: {
+        nodeIndex: [],
+        styles: [],
+        bounds: [],
+        text: [],
+        stackingContexts: {index: []},
+      },
+      textBoxes: {
+        layoutIndex: [],
+        bounds: [],
+        start: [],
+        length: [],
       },
     }],
   };

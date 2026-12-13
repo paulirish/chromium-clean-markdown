@@ -13,16 +13,40 @@ import {
   findNodesByRole,
   indexDomSnapshot,
 } from '../src/index.ts';
-import type {Protocol} from 'devtools-protocol';
-import type {ContentNode, DOMSnapshot} from '../src/index.ts';
+import type {ContentNode, DOMSnapshot, DOMSnapshotNodeTree} from '../src/index.ts';
 import {PageContextSchema} from '../src/proto.ts';
 
-type AssertAssignable<T, _U extends T> = true;
-const _cdpDomSnapshotIsAssignable: AssertAssignable<
-  DOMSnapshot,
-  Protocol.DOMSnapshot.CaptureSnapshotResponse
-> = true;
-void _cdpDomSnapshotIsAssignable;
+function makeDomSnapshot(strings: string[], nodes: DOMSnapshotNodeTree): DOMSnapshot {
+  return {
+    strings,
+    documents: [
+      {
+        documentURL: 0,
+        title: 0,
+        baseURL: 0,
+        contentLanguage: 0,
+        encodingName: 0,
+        publicId: 0,
+        systemId: 0,
+        frameId: 0,
+        nodes,
+        layout: {
+          nodeIndex: [],
+          styles: [],
+          bounds: [],
+          text: [],
+          stackingContexts: {index: []},
+        },
+        textBoxes: {
+          layoutIndex: [],
+          bounds: [],
+          start: [],
+          length: [],
+        },
+      },
+    ],
+  };
+}
 
 test('decodeAnnotatedPageContent decodes base64, base64url, and Uint8Array', () => {
   const payload = fromJson(AnnotatedPageContentSchema, {
@@ -85,23 +109,19 @@ test('tree helpers isolate dominant content root and find roles', () => {
 
 test('indexDomSnapshot correlates ContentNode to DOM ancestors and attributes in snapshot order', () => {
   // Node order intentionally puts child (index 0) before parent (index 2) to test out-of-order parentIndex
-  const snapshot: DOMSnapshot = {
-    strings: ['BODY', 'PRE', 'CODE', 'class', 'language-ts highlight', 'data-test', '1'],
-    documents: [
-      {
-        nodes: {
-          parentIndex: [1, 2, -1],
-          nodeName: [2, 1, 0],
-          backendNodeId: [103, 0, 101],
-          attributes: [
-            [3, 4, 5, 6],
-            [],
-            [],
-          ],
-        },
-      },
-    ],
-  };
+  const snapshot = makeDomSnapshot(
+    ['BODY', 'PRE', 'CODE', 'class', 'language-ts highlight', 'data-test', '1'],
+    {
+      parentIndex: [1, 2, -1],
+      nodeName: [2, 1, 0],
+      backendNodeId: [103, 0, 101],
+      attributes: [
+        [3, 4, 5, 6],
+        [],
+        [],
+      ],
+    },
+  );
 
   const index = indexDomSnapshot(snapshot);
   assert.deepStrictEqual(index.nodes.map(n => n.nodeName), ['CODE', 'PRE', 'BODY']);
@@ -133,10 +153,9 @@ test('indexDomSnapshot handles deep DOM nesting without stack overflow', () => {
   const parentIndex = Array.from({length: depth}, (_, i) => i - 1);
   const nodeName = Array.from({length: depth}, () => 0);
   const backendNodeId = Array.from({length: depth}, (_, i) => i + 1);
-  const index = indexDomSnapshot({
-    strings: ['DIV'],
-    documents: [{nodes: {parentIndex, nodeName, backendNodeId}}],
-  });
+  const index = indexDomSnapshot(
+    makeDomSnapshot(['DIV'], {parentIndex, nodeName, backendNodeId}),
+  );
 
   assert.strictEqual(index.nodes.length, depth);
   assert.strictEqual(index.ancestors(depth).length, depth);
