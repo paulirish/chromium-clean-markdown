@@ -45,13 +45,13 @@
     "prepack": "tsdown src/index.ts src/decode.ts --dts --format esm --out-dir dist"
   },
   "dependencies": {
-    "@bufbuild/protobuf": "^2.17.0",
     "chromium-annotated-page-content": "workspace:^"
   },
   "optionalDependencies": {
     "playwright": "1.65.1"
   },
   "devDependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
     "@types/node": "^26.6.6",
     "@types/turndown": "^5.0.6",
     "oxlint": "^1.97.0",

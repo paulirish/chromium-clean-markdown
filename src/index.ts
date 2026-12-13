@@ -1,61 +1,17 @@
 #!/usr/bin/env node
 import {decodeAnnotatedPageContent, convertToMarkdown, parseProtoToAST} from './decode.ts';
-import type {AnnotatedPageContent} from 'chromium-annotated-page-content';
-import {INLINE_CODE_CLOSE_MARKER, INLINE_CODE_OPEN_MARKER, PRE_CLOSE_MARKER, PRE_OPEN_MARKER} from './semantic_markers.ts';
+import type {AnnotatedPageContent, DOMSnapshot} from './decode.ts';
 
 export {decodeAnnotatedPageContent, convertToMarkdown, parseProtoToAST};
 export type {ConvertToMarkdownOptions, DOMSnapshot, DOMSnapshotDocument, DOMSnapshotNodeTree} from './decode.ts';
 
-export interface EvaluatablePage {
-  evaluate<Arg>(pageFunction: (arg: Arg) => Promise<void> | void, arg: Arg): Promise<void>;
+export interface PageCapture {
+  content: string;
+  proto: AnnotatedPageContent;
+  domSnapshot: DOMSnapshot;
 }
 
-// AnnotatedPageContent has no semantic represnetation of these things. 
-// But they are important enough that we gotta do this.
-export async function injectSemanticMarkers(page: EvaluatablePage) {
-  await page.evaluate(({
-    preOpenMarker,
-    preCloseMarker,
-    inlineCodeOpenMarker,
-    inlineCodeCloseMarker,
-  }: {
-    preOpenMarker: string;
-    preCloseMarker: string;
-    inlineCodeOpenMarker: string;
-    inlineCodeCloseMarker: string;
-  }) => {
-    document.querySelectorAll('code').forEach(el => {
-      if (el.closest('pre') || el.parentElement?.closest('code')) return;
-      el.insertAdjacentText('afterbegin', inlineCodeOpenMarker);
-      el.insertAdjacentText('beforeend', inlineCodeCloseMarker);
-    });
-    document.querySelectorAll('pre').forEach(el => {
-      // Syntax highlighters can produce nested <pre> elements. Mark the
-      // outermost block once so nested markers do not become code content.
-      if (el.parentElement?.closest('pre')) return;
-      el.insertAdjacentText('afterbegin', preOpenMarker);
-      el.insertAdjacentText('beforeend', preCloseMarker);
-    });
-    document.querySelectorAll('blockquote').forEach(el => {
-      const p = document.createElement('span');
-      p.textContent = '> ';
-      el.prepend(p);
-    });
-    // Flush the pending lifecycle update from our DOM mutations so
-    // AIPageContentAgent::GetAIPageContent runs synchronously (where
-    // ScopedForceActivatableDisplayLocks can unlock <details> / hidden=until-found)
-    // instead of deferring into DidFinishPostLifecycleSteps where style/layout
-    // invalidation is disallowed.
-    return new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  }, {
-    preOpenMarker: PRE_OPEN_MARKER,
-    preCloseMarker: PRE_CLOSE_MARKER,
-    inlineCodeOpenMarker: INLINE_CODE_OPEN_MARKER,
-    inlineCodeCloseMarker: INLINE_CODE_CLOSE_MARKER,
-  });
-}
-
-export async function fetchDistilledBase64(url: string) {
+export async function capturePage(url: string): Promise<PageCapture> {
   const {chromium} = await import('playwright');
   let browser;
   try {
@@ -74,30 +30,29 @@ export async function fetchDistilledBase64(url: string) {
       throw new Error(`HTTP error! status: ${response ? response.status() : 'unknown'} when fetching ${url}`);
     }
 
-    // Bridge the visual gap: Inject text markers to preserve semantic HTML bounds
-    await injectSemanticMarkers(page);
-
-    // Page.getAnnotatedPageContent returns distilled/annotated HTML content
-    const {content} = await client.send('Page.getAnnotatedPageContent');
+    // Capture AnnotatedPageContent and DOMSnapshot together with zero DOM mutation
+    const [{content}, domSnapshot] = await Promise.all([
+      client.send('Page.getAnnotatedPageContent'),
+      client.send('DOMSnapshot.captureSnapshot', {computedStyles: []}),
+    ]);
 
     await browser.close();
-    return content;
+    return {
+      content,
+      proto: decodeAnnotatedPageContent(content),
+      domSnapshot,
+    };
   } catch (error) {
     if (browser) await browser.close();
     throw error;
   }
 }
 
-export async function processPage(url: string) {
-  const base64Content = await fetchDistilledBase64(url);
-  return decodeAnnotatedPageContent(base64Content);
-}
-
-function outputResult(decodedProto: AnnotatedPageContent, toMarkdown: boolean) {
+function outputResult(proto: AnnotatedPageContent, toMarkdown: boolean, domSnapshot?: DOMSnapshot) {
   if (toMarkdown) {
-    console.log(convertToMarkdown(decodedProto));
+    console.log(convertToMarkdown(proto, {domSnapshot}));
   } else {
-    console.log(JSON.stringify(decodedProto, null, 2));
+    console.log(JSON.stringify(proto, null, 2));
   }
 }
 
@@ -143,9 +98,9 @@ Example (Outputs JSON): chromium-clean-markdown --json https://www.debugbear.com
       process.exit(1);
     }
 
-    processPage(url)
-      .then(decodedProto => {
-        outputResult(decodedProto, toMarkdown);
+    capturePage(url)
+      .then(({proto, domSnapshot}) => {
+        outputResult(proto, toMarkdown, domSnapshot);
       })
       .catch(err => {
         console.error('Error:', err.message);

@@ -4,7 +4,6 @@ import {chromium} from 'playwright';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {decodeAnnotatedPageContent, convertToMarkdown} from '../src/decode.ts';
-import {injectSemanticMarkers} from '../src/index.ts';
 import TurndownService from 'turndown';
 // @ts-expect-error - no types for turndown-plugin-gfm
 import {gfm} from 'turndown-plugin-gfm';
@@ -53,63 +52,65 @@ const __dirname = path.dirname(__filename);
 
 test('Run Turndown cases against CDP getAnnotatedPageContent', async (t) => {
   const browser = await chromium.launch({channel: 'chromium'});
+  try {
+    const context = await browser.newContext();
+    const turndownGfm = new TurndownService({
+      headingStyle: 'atx',
+      codeBlockStyle: 'fenced'
+    });
+    turndownGfm.use(gfm);
 
-  const context = await browser.newContext();
-  const turndownGfm = new TurndownService({
-    headingStyle: 'atx',
-    codeBlockStyle: 'fenced'
-  });
-  turndownGfm.use(gfm);
+    const indexPage = await context.newPage();
 
-  const indexPage = await context.newPage();
+    const indexPath = path.resolve(__dirname, '../submodules/turndown/test/index.html');
+    await indexPage.goto('file://' + indexPath);
 
-  const indexPath = path.resolve(__dirname, '../submodules/turndown/test/index.html');
-  await indexPage.goto('file://' + indexPath);
+    const testCases = await indexPage.evaluate(() => {
+      return Array.from(document.querySelectorAll('.case')).map(node => ({
+        name: node.getAttribute('data-name'),
+        inputHtml: node.querySelector('.input')?.innerHTML || '',
+        expected: node.querySelector('.expected')?.textContent || '',
+      }));
+    });
 
-  const testCases = await indexPage.evaluate(() => {
-    return Array.from(document.querySelectorAll('.case')).map(node => ({
-      name: node.getAttribute('data-name'),
-      inputHtml: node.querySelector('.input')?.innerHTML || '',
-      expected: node.querySelector('.expected')?.textContent || '',
-    }));
-  });
+    await indexPage.close();
 
-  await indexPage.close();
+    console.log(`Found ${testCases.length} test cases.`);
 
-  console.log(`Found ${testCases.length} test cases.`);
+    const runAll = process.env.RUN_ALL_TURNDOWN_TESTS === '1';
 
-  const runAll = process.env.RUN_ALL_TURNDOWN_TESTS === '1';
+    const page = await context.newPage();
+    const client = await page.context().newCDPSession(page);
+    await client.send('Page.enable');
 
-  const page = await context.newPage();
-  const client = await page.context().newCDPSession(page);
-  await client.send('Page.enable');
-
-  for (const tc of testCases) {
-    const isPassing = EXPECTED_PASSING_TESTS.includes(tc.name || '');
-    if (!runAll && !isPassing) {
-      continue;
-    }
-
-    await t.test(tc.name || 'unnamed case', async () => {
-      // Navigate to a data URL with the input HTML
-      const dataUrl = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!DOCTYPE html><html><body>${tc.inputHtml}</body></html>`);
-      await page.goto(dataUrl, {waitUntil: 'load'});
-
-      await injectSemanticMarkers(page);
-
-      let actualMd = '';
-      try {
-        const {content} = await client.send('Page.getAnnotatedPageContent');
-        const decoded = decodeAnnotatedPageContent(content);
-        actualMd = convertToMarkdown(decoded) || '';
-      } catch (e) {
-        console.error(`Failed on ${tc.name}`, e);
+    for (const tc of testCases) {
+      const isPassing = EXPECTED_PASSING_TESTS.includes(tc.name || '');
+      if (!runAll && !isPassing) {
+        continue;
       }
 
-      const expectedGfm = turndownGfm.turndown(tc.inputHtml);
-      assert.strictEqual(actualMd.trim(), expectedGfm.trim(), `Output mismatch for case "${tc.name}"`);
-    });
-  }
+      await t.test(tc.name || 'unnamed case', async () => {
+        // Navigate to a data URL with the input HTML
+        const dataUrl = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!DOCTYPE html><html><body>${tc.inputHtml}</body></html>`);
+        await page.goto(dataUrl, {waitUntil: 'load'});
 
-  await browser.close();
+        let actualMd = '';
+        try {
+          const [{content}, domSnapshot] = await Promise.all([
+            client.send('Page.getAnnotatedPageContent'),
+            client.send('DOMSnapshot.captureSnapshot', {computedStyles: []}),
+          ]);
+          const decoded = decodeAnnotatedPageContent(content);
+          actualMd = convertToMarkdown(decoded, {domSnapshot}) || '';
+        } catch (e) {
+          console.error(`Failed on ${tc.name}`, e);
+        }
+
+        const expectedGfm = turndownGfm.turndown(tc.inputHtml);
+        assert.strictEqual(actualMd.trim(), expectedGfm.trim(), `Output mismatch for case "${tc.name}"`);
+      });
+    }
+  } finally {
+    await browser.close();
+  }
 });

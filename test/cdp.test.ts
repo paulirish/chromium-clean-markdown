@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import {create} from '@bufbuild/protobuf';
-import {fetchDistilledBase64, decodeAnnotatedPageContent, convertToMarkdown} from '../src/index.ts';
+import {capturePage, convertToMarkdown, decodeAnnotatedPageContent} from '../src/index.ts';
 import {AnnotationParser} from '../src/decode.ts';
 import {AnnotatedRole, ContentNodeSchema} from 'chromium-annotated-page-content';
 import type {ContentNode} from 'chromium-annotated-page-content';
@@ -64,8 +64,8 @@ test('keeps the full proto tree when article landmarks are only small cards', ()
 
 test('does not let an inline article card truncate browser extraction', async () => {
   const fixturePath = path.resolve(__dirname, 'fixtures', 'inline-article-cards.html');
-  const content = await fetchDistilledBase64(`file://${fixturePath}`);
-  const markdown = convertToMarkdown(decodeAnnotatedPageContent(content));
+  const {proto, domSnapshot} = await capturePage(`file://${fixturePath}`);
+  const markdown = convertToMarkdown(proto, {domSnapshot});
 
   assert.ok(markdown.includes('This introduction is part of the page'), 'Should include content before the card');
   assert.ok(markdown.includes('This paragraph follows the first demo'), 'Should include content after the first card');
@@ -74,8 +74,8 @@ test('does not let an inline article card truncate browser extraction', async ()
 
 test('uses the primary main landmark in the stress fixture', async () => {
   const fixturePath = path.resolve(__dirname, 'fixtures', 'extractor-stress-cases.html');
-  const content = await fetchDistilledBase64(`file://${fixturePath}`);
-  const markdown = convertToMarkdown(decodeAnnotatedPageContent(content));
+  const {proto, domSnapshot} = await capturePage(`file://${fixturePath}`);
+  const markdown = convertToMarkdown(proto, {domSnapshot});
 
   assert.ok(markdown.includes('DOCUMENT-START-SENTINEL'), 'Should select the primary main content over the preview');
   assert.ok(markdown.includes('DOCUMENT-END-SENTINEL'), 'Should extract through the end of the primary main content');
@@ -106,18 +106,17 @@ test('uses the primary main landmark in the stress fixture', async () => {
     markdown.includes('NESTED-INLINE-CODE-SENTINEL: `outer inner tail`.'),
     'Should preserve nested inline code as one code span',
   );
-  assert.ok(markdown.includes('```\nrg --files notes | sort\ngit status --short\n```'), 'Should preserve the real preformatted code block');
+  assert.ok(markdown.includes('```shell\nrg --files notes | sort\ngit status --short\n```'), 'Should preserve the real preformatted code block');
   assert.ok(
-    markdown.includes('```\n/* NESTED-PRE-CODE-SENTINEL */\n.nested-pre { color: darkseagreen; }\n```'),
-    'Should fence nested pre elements once without leaking semantic markers',
+    markdown.includes('```css\n/* NESTED-PRE-CODE-SENTINEL */\n.nested-pre { color: darkseagreen; }\n```'),
+    'Should fence nested pre elements once with language info string',
   );
-  assert.ok(!markdown.includes('distill-page-pre-'), 'Should not leak preformatted-block semantic markers');
 });
 
 test('does not treat large ordered-list text as headings', async () => {
   const fixturePath = path.resolve(__dirname, 'fixtures', 'large-text-ordered-list.html');
-  const content = await fetchDistilledBase64(`file://${fixturePath}`);
-  const markdown = convertToMarkdown(decodeAnnotatedPageContent(content));
+  const {proto, domSnapshot} = await capturePage(`file://${fixturePath}`);
+  const markdown = convertToMarkdown(proto, {domSnapshot});
 
   assert.ok(markdown.includes('1. First, a plain entry'), 'Should keep large ordered-list text without heading markers');
   assert.ok(
@@ -132,8 +131,8 @@ test('does not treat large ordered-list text as headings', async () => {
 
 test('replaces a failed iframe with a link', async () => {
   const fixturePath = path.resolve(__dirname, 'fixtures', 'blocked-iframe.html');
-  const content = await fetchDistilledBase64(`file://${fixturePath}`);
-  const markdown = convertToMarkdown(decodeAnnotatedPageContent(content));
+  const {proto, domSnapshot} = await capturePage(`file://${fixturePath}`);
+  const markdown = convertToMarkdown(proto, {domSnapshot});
 
   assert.ok(
     markdown.includes('[Link to codepen.io embed](https://codepen.io/web-dot-dev/embed/preview/WNRemxN?editable=true)'),
@@ -147,11 +146,10 @@ test('CDP Page.getAnnotatedPageContent on mock-page.html', async () => {
   const mockPagePath = path.resolve(__dirname, 'fixtures/mock-page.html');
   const mockPageUrl = `file://${mockPagePath}`;
 
-  const content = await fetchDistilledBase64(mockPageUrl);
+  const {content, proto: decoded, domSnapshot} = await capturePage(mockPageUrl);
   assert.ok(content, 'Content should not be empty');
 
-  const decoded = decodeAnnotatedPageContent(content);
-  const md = convertToMarkdown(decoded);
+  const md = convertToMarkdown(decoded, {domSnapshot});
 
   const snapshotPath = path.resolve(__dirname, 'fixtures/mock-page-distilled.md');
   fs.writeFileSync(snapshotPath, md, 'utf8');
