@@ -37,7 +37,7 @@ Unlike Readability or DOM-to-Markdown scripts that parse raw HTML strings and gu
 Once we have the decoded `AnnotatedPageContent` tree, `chromium-clean-markdown` cleans and formats it into Markdown:
 
 - **Isolates the primary content root** by picking the largest `main` or `article` landmark (only when it holds >= 50% of the page's text, so small promo shells or inline `<article>` cards don't hijack or truncate the page) and pruning all `nav`, `footer`, and ad-flagged subtrees.
-- **Preserves `<pre>`, `<code>`, and `<blockquote>`.** Blink's layout extractor drops raw tag names for code and blockquotes. When you pass a `DOMSnapshot.captureSnapshot` payload via `convertToMarkdown(proto, {domSnapshot})`, `chromium-clean-markdown` maps each node's `commonAncestorDomNodeId` back to its DOM ancestors to recover inline `<code>`, fenced `<pre>` (with `language-*` / `lang-*` info strings), and multi-line/nested `<blockquote>` with zero DOM mutation. (The CLI / `processPage()` helper also supports a DOM-marker pass for standalone APC captures.)
+- **Preserves `<pre>`, `<code>`, and `<blockquote>`.** Blink's layout extractor drops raw tag names for code and blockquotes. When you pass a `DOMSnapshot.captureSnapshot` payload via `convertToMarkdown(proto, {domSnapshot})`, `chromium-clean-markdown` maps each node's `commonAncestorDomNodeId` back to its DOM ancestors to recover inline `<code>`, fenced `<pre>` (with `language-*` / `lang-*` info strings), and multi-line/nested `<blockquote>` with zero DOM mutation. (The CLI and `capturePage()` helper capture both `AnnotatedPageContent` and `DOMSnapshot` automatically.)
 - **Sizes headings from layout** (`XL` -> `#`, `L` -> `##`, `M` -> `###`, `S`/`XS` -> `####`) and strips noisy permalink anchors (`#`, `¶`, `🔗`, `permalink`) inside headings.
 - **Suppresses bolding inside links** (since Blink marks almost all colored/underlined link text as emphasized).
 - **Keeps callouts, accordions, tables, and embeds intact**, wrapping sidebars in `<aside>`, hidden/collapsed sections in `<details>`, paywalled sections in `[!IMPORTANT]` alerts, and turning broken iframes (`<host> refused to connect.`) into clean `[Link to <host> embed](url)` links.
@@ -59,15 +59,13 @@ npx chromium-clean-markdown --base64-stdin < payload.b64
 
 ```ts
 import {
-  processPage,
+  capturePage,
   convertToMarkdown,
-  injectSemanticMarkers,
-  decodeAnnotatedPageContent,
 } from 'chromium-clean-markdown';
 
-// High-level: launch Chromium, extract APC, and convert to Markdown
-const proto = await processPage('https://web.dev/articles/lcp');
-const markdown = convertToMarkdown(proto);
+// High-level: launch Chromium, capture APC + DOMSnapshot, and convert to Markdown
+const {proto, domSnapshot} = await capturePage('https://web.dev/articles/lcp');
+const markdown = convertToMarkdown(proto, {domSnapshot});
 ```
 
 Or bring your own CDP session with the **Playwright-free `chromium-clean-markdown/decode` subpath** (built on [`chromium-annotated-page-content`](https://github.com/paulirish/chromium-clean-markdown/tree/main/packages/apc)) and zero DOM mutation:
@@ -94,9 +92,9 @@ const markdown = convertToMarkdown(proto, {domSnapshot});
 Because `AnnotatedPageContent` throws away raw HTML tag names in favor of rendered layout and computed styles, it intentionally behaves differently from syntax-driven parsers like [Turndown](https://github.com/mixmark-io/turndown):
 
 - Blink collapses `<b>`, `<strong>`, `<i>`, `<em>`, and `<u>` into a **single emphasis boolean**, which we render as `**bold**`.
-- Without `{domSnapshot}`, `<blockquote>` elements flatten to normal paragraphs (and `--base64-stdin` payloads without the DOM marker pass emit `<pre>` and `<code>` as regular text). Passing `{domSnapshot}` recovers all three cleanly with no DOM mutation.
+- Without `{domSnapshot}` (for example, `--base64-stdin` payloads), `<blockquote>`, `<pre>`, and `<code>` elements flatten to regular text/paragraphs. Passing `{domSnapshot}` recovers all three cleanly with no DOM mutation.
 
-We test against Turndown's suite in [`test/turndown-cdp.test.ts`](https://github.com/paulirish/chromium-clean-markdown/blob/main/test/turndown-cdp.test.ts): `pnpm test` runs the 37 syntax cases we expect to match verbatim alongside our CDP layout stress tests, while `pnpm run test:compatibility` runs all 139 Turndown cases for gap analysis.
+We test against Turndown's suite in [`test/turndown-cdp.test.ts`](https://github.com/paulirish/chromium-clean-markdown/blob/main/test/turndown-cdp.test.ts): `pnpm test` runs all 139 cases (verifying the 41 expected-passing syntax cases and flagging any newly passing gaps alongside our CDP layout stress tests), while `pnpm run test:compatibility` outputs full mismatch diffs across all 139 cases.
 
 To pull the latest `common_quality_data.proto` from Chromium `main` and regenerate the TypeScript bindings, see [updating.md](https://github.com/paulirish/chromium-clean-markdown/blob/main/packages/apc/updating.md).
 

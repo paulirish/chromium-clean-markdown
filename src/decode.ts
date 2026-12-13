@@ -1,8 +1,6 @@
-import {create} from '@bufbuild/protobuf';
 import {
   AnnotatedRole,
   ContentAttributeType,
-  ContentNodeSchema,
   TableRowType,
   TextSize,
   decodeAnnotatedPageContent,
@@ -21,10 +19,10 @@ import type {
   TableData,
   TextInfo,
 } from 'chromium-annotated-page-content';
-import {INLINE_CODE_CLOSE_MARKER, INLINE_CODE_OPEN_MARKER, PRE_CLOSE_MARKER, PRE_OPEN_MARKER} from './semantic_markers.ts';
 import {indexMarkdownDomSemantics} from './dom_snapshot.ts';
 import type {DOMSnapshot, NodeSemantics, PreSemantics} from './dom_snapshot.ts';
 
+export type {AnnotatedPageContent};
 export type {DOMSnapshot, DOMSnapshotDocument, DOMSnapshotNodeTree} from './dom_snapshot.ts';
 export {decodeAnnotatedPageContent};
 
@@ -33,7 +31,6 @@ export interface ConvertToMarkdownOptions {
 }
 
 const {
-  CONTENT_ATTRIBUTE_TEXT,
   CONTENT_ATTRIBUTE_ORDERED_LIST,
   CONTENT_ATTRIBUTE_UNORDERED_LIST,
   CONTENT_ATTRIBUTE_TABLE,
@@ -145,23 +142,9 @@ interface ParserState {
   insideParagraph: boolean;
   insideHeading: boolean;
   insideListItem: boolean;
-  insideCodeBlock: boolean;
-  insideInlineCode: boolean;
   currentUrl?: string | null;
   domSemantics?: ReadonlyMap<number, NodeSemantics>;
   activeBlockquoteIds: ReadonlySet<number>;
-}
-
-const SEMANTIC_MARKERS = [
-  PRE_OPEN_MARKER,
-  PRE_CLOSE_MARKER,
-  INLINE_CODE_OPEN_MARKER,
-  INLINE_CODE_CLOSE_MARKER,
-];
-const semanticMarkerPattern = new RegExp(`(${SEMANTIC_MARKERS.join('|')})`);
-
-function hasSemanticMarker(text: string): boolean {
-  return SEMANTIC_MARKERS.some(marker => text.includes(marker));
 }
 
 export const AnnotationParser = {
@@ -225,7 +208,6 @@ export const AnnotationParser = {
       }
     };
 
-    let activeCodeBlock: ASTCodeBlock | null = null;
     let activeDomPre: {pre: PreSemantics; block: ASTCodeBlock} | null = null;
 
     const flushDomPre = () => {
@@ -237,107 +219,39 @@ export const AnnotationParser = {
 
     for (let i = 0; i < nodes.length; i++) {
       const child = nodes[i];
-      const childAttrs = child.contentAttributes;
 
-      if (!state.insideCodeBlock) {
-        const pre = this.nodeSemantics(child, state)?.pre;
-        if (activeDomPre && pre !== activeDomPre.pre) {
-          flushDomPre();
+      const pre = this.nodeSemantics(child, state)?.pre;
+      if (activeDomPre && pre !== activeDomPre.pre) {
+        flushDomPre();
+      }
+
+      if (!activeDomPre) {
+        const bqId = this.unenteredBlockquoteId(child, state);
+        if (bqId !== undefined) {
+          flushInlines();
+          const group: ContentNode[] = [child];
+          while (i + 1 < nodes.length && this.unenteredBlockquoteId(nodes[i + 1], state) === bqId) {
+            group.push(nodes[++i]);
+          }
+          const blockChildren = this.parseChildren(group, {
+            ...state,
+            insideParagraph: false,
+            insideHeading: false,
+            activeBlockquoteIds: new Set([...state.activeBlockquoteIds, bqId]),
+          });
+          if (blockChildren.length > 0) {
+            blocks.push({type: 'blockquote', children: blockChildren});
+          }
+          continue;
         }
+      }
 
+      if (pre) {
         if (!activeDomPre) {
-          const bqId = this.unenteredBlockquoteId(child, state);
-          if (bqId !== undefined) {
-            flushInlines();
-            const group: ContentNode[] = [child];
-            while (i + 1 < nodes.length && this.unenteredBlockquoteId(nodes[i + 1], state) === bqId) {
-              group.push(nodes[++i]);
-            }
-            const blockChildren = this.parseChildren(group, {
-              ...state,
-              insideParagraph: false,
-              insideHeading: false,
-              activeBlockquoteIds: new Set([...state.activeBlockquoteIds, bqId]),
-            });
-            if (blockChildren.length > 0) {
-              blocks.push({type: 'blockquote', children: blockChildren});
-            }
-            continue;
-          }
+          flushInlines();
+          activeDomPre = {pre, block: {type: 'codeblock', code: '', language: pre.language}};
         }
-
-        if (pre) {
-          if (!activeDomPre) {
-            flushInlines();
-            activeDomPre = {pre, block: {type: 'codeblock', code: '', language: pre.language}};
-          }
-          activeDomPre.block.code += this.extractAllText(child);
-          continue;
-        }
-      }
-
-      if (childAttrs?.contentData.case === 'textData') {
-        const text = childAttrs.contentData.value.textContent || '';
-
-        if (hasSemanticMarker(text)) {
-          const parts = text.split(semanticMarkerPattern);
-
-          for (const part of parts) {
-            if (part === PRE_OPEN_MARKER || part === PRE_CLOSE_MARKER) {
-              state.insideCodeBlock = part === PRE_OPEN_MARKER;
-              if (state.insideCodeBlock) {
-                flushInlines();
-                activeCodeBlock = {type: 'codeblock', code: ''};
-              } else {
-                if (activeCodeBlock) {
-                  blocks.push(activeCodeBlock);
-                  activeCodeBlock = null;
-                }
-              }
-              continue;
-            }
-            if (part === INLINE_CODE_OPEN_MARKER || part === INLINE_CODE_CLOSE_MARKER) {
-              state.insideInlineCode = part === INLINE_CODE_OPEN_MARKER;
-              continue;
-            }
-
-            if (part) {
-              if (state.insideCodeBlock && activeCodeBlock) {
-                activeCodeBlock.code += part;
-              } else {
-                const virtualTextNode = create(ContentNodeSchema, {
-                  contentAttributes: {
-                    attributeType: CONTENT_ATTRIBUTE_TEXT,
-                    contentData: {
-                      case: 'textData',
-                      value: {
-                        textContent: part,
-                        textStyle: childAttrs.contentData.value.textStyle,
-                      },
-                    },
-                  },
-                });
-                const nodeState = {...state};
-                const items = this.parseNode(virtualTextNode, nodeState);
-                for (const item of items) {
-                  if (this.isInlineNode(item)) {
-                    inlineAccumulator.push(item);
-                  } else if (item.type === 'paragraph') {
-                    inlineAccumulator.push(...item.children);
-                  } else {
-                    flushInlines();
-                    blocks.push(item);
-                  }
-                }
-              }
-            }
-          }
-          continue;
-        }
-      }
-
-      if (state.insideCodeBlock && activeCodeBlock) {
-        activeCodeBlock.code += this.extractAllText(child);
+        activeDomPre.block.code += this.extractAllText(child);
         continue;
       }
 
@@ -365,29 +279,11 @@ export const AnnotationParser = {
 
     flushInlines();
     flushDomPre();
-    if (activeCodeBlock) {
-      blocks.push(activeCodeBlock);
-    }
 
     return blocks;
   },
 
-  hasCodeFenceChild(node: ContentNode): boolean {
-    if (!node.childrenNodes) return false;
-    for (const child of node.childrenNodes) {
-      const attrs = child.contentAttributes;
-      if (attrs?.contentData.case === 'textData') {
-        const text = attrs.contentData.value.textContent || '';
-        if (text.includes(PRE_OPEN_MARKER) || text.includes(PRE_CLOSE_MARKER)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  },
-
   needsBlockGrouping(node: ContentNode, state: ParserState): boolean {
-    if (this.hasCodeFenceChild(node)) return true;
     if (!state.domSemantics || !node.childrenNodes) return false;
     return node.childrenNodes.some(
       child => !!this.nodeSemantics(child, state)?.pre || this.unenteredBlockquoteId(child, state) !== undefined,
@@ -403,19 +299,6 @@ export const AnnotationParser = {
 
   parseTextNode(node: ContentNode, textData: TextInfo, state: ParserState): (ASTBlockNode | ASTInlineNode)[] {
     let text = textData.textContent || '';
-    if (text === PRE_OPEN_MARKER || text === PRE_CLOSE_MARKER) {
-      state.insideCodeBlock = text === PRE_OPEN_MARKER;
-      return [];
-    }
-    if (text === INLINE_CODE_OPEN_MARKER || text === INLINE_CODE_CLOSE_MARKER) {
-      state.insideInlineCode = text === INLINE_CODE_OPEN_MARKER;
-      return [];
-    }
-
-    if (state.insideCodeBlock) {
-      return [];
-    }
-
     text = text.replace(/ +([.,!?;:)])/g, '$1');
 
     const trimmed = text.trim();
@@ -450,7 +333,7 @@ export const AnnotationParser = {
       type: 'text',
       text: trimmed,
       style: textData.textStyle ? {...textData.textStyle, hasEmphasis: bold} : undefined,
-      isCode: state.insideInlineCode || !!this.nodeSemantics(node, state)?.inlineCode,
+      isCode: !!this.nodeSemantics(node, state)?.inlineCode,
     };
     return [run];
   },
@@ -731,8 +614,6 @@ export const AnnotationParser = {
       insideParagraph: false,
       insideHeading: false,
       insideListItem: false,
-      insideCodeBlock: false,
-      insideInlineCode: false,
       currentUrl: decodedProto.mainFrameData?.url,
       domSemantics: options?.domSnapshot ? indexMarkdownDomSemantics(options.domSnapshot) : undefined,
       activeBlockquoteIds: new Set<number>(),
