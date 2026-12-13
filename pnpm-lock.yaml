@@ -6,11 +6,33 @@ settings:
 
 importers:
 
-  .:
-    devDependencies:
+  .: {}
+
+  packages/apc:
+    dependencies:
       '@bufbuild/protobuf':
-        specifier: 2.17.0
+        specifier: ^2.17.0
         version: 2.17.0
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      tsdown:
+        specifier: ^0.23.7
+        version: 0.23.7(typescript@7.0.2)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/chromium-clean-markdown:
+    dependencies:
+      '@bufbuild/protobuf':
+        specifier: ^2.17.0
+        version: 2.17.0
+      chromium-annotated-page-content:
+        specifier: workspace:*
+        version: link:../apc
+    devDependencies:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
@@ -337,6 +359,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:

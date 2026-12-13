@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import {fetchDistilledBase64, decodeAnnotatedPageContent, convertToMarkdown} from '../src/index.ts';
 import {AnnotationParser} from '../src/decode.ts';
-import {AnnotatedRole} from '../src/proto/common_quality_data_pb.js';
+import {AnnotatedRole} from 'chromium-annotated-page-content';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

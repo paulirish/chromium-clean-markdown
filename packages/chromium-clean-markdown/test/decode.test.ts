@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import {fromJson, toBinary} from '@bufbuild/protobuf';
 import type {JsonValue} from '@bufbuild/protobuf';
-import {AnnotatedPageContentSchema, ContentAttributeType} from '../src/proto/common_quality_data_pb.js';
+import {AnnotatedPageContentSchema, ContentAttributeType} from 'chromium-annotated-page-content';
 import {decodeAnnotatedPageContent, convertToMarkdown} from '../src/decode.ts';
 import type {ConvertToMarkdownOptions, DOMSnapshot} from '../src/decode.ts';
 
