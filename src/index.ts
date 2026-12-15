@@ -30,6 +30,15 @@ export async function capturePage(url: string): Promise<PageCapture> {
       throw new Error(`HTTP error! status: ${response ? response.status() : 'unknown'} when fetching ${url}`);
     }
 
+    // Flush any pending initial lifecycle update after `load` so
+    // AIPageContentAgent::GetAIPageContent runs synchronously (where
+    // ScopedForceActivatableDisplayLocks can unlock <details> / hidden=until-found)
+    // rather than deferring into DidFinishPostLifecycleSteps where style/layout
+    // invalidation is disallowed.
+    await page.evaluate(() => new Promise<void>(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    }));
+
     // Capture AnnotatedPageContent and DOMSnapshot together with zero DOM mutation
     const [{content}, domSnapshot] = await Promise.all([
       client.send('Page.getAnnotatedPageContent'),
