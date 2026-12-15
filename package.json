@@ -35,11 +35,11 @@
   "scripts": {
     "typecheck": "pnpm --filter chromium-annotated-page-content build && pnpm -r typecheck",
     "test:unit": "pnpm --filter chromium-annotated-page-content build && pnpm --filter chromium-annotated-page-content test:unit && node --test \"test/!(*cdp).test.ts\"",
-    "test:cdp": "pnpm --filter chromium-annotated-page-content build && node --test test/cdp.test.ts && node --test test/turndown-cdp.test.ts",
+    "test:cdp": "pnpm --filter chromium-annotated-page-content build && node --test test/cdp.test.ts test/turndown-cdp.test.ts packages/apc/examples/e2e-regression.test.ts",
     "test:compatibility": "pnpm --filter chromium-annotated-page-content build && RUN_ALL_TURNDOWN_TESTS=1 node --test test/turndown-cdp.test.ts",
     "test": "pnpm run test:unit && pnpm run test:cdp",
     "lint": "oxlint",
-    "preflight": "pnpm run build && pnpm -r typecheck && pnpm run lint && pnpm --filter chromium-annotated-page-content test:unit && node --test \"test/!(*cdp).test.ts\" && node --test test/cdp.test.ts && node --test test/turndown-cdp.test.ts",
+    "preflight": "pnpm run build && pnpm -r typecheck && pnpm run lint && pnpm --filter chromium-annotated-page-content test:unit && node --test \"test/!(*cdp).test.ts\" && node --test test/cdp.test.ts test/turndown-cdp.test.ts packages/apc/examples/e2e-regression.test.ts",
     "update-proto": "pnpm --filter chromium-annotated-page-content update-proto",
     "build": "pnpm --filter chromium-annotated-page-content build && tsdown src/index.ts src/decode.ts --dts --format esm --out-dir dist",
     "prepack": "pnpm run build"

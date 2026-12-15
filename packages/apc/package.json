@@ -29,7 +29,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "pnpm run build && tsc --noEmit",
     "build": "tsdown src/index.ts src/proto.ts --dts --format esm --out-dir dist",
     "test:unit": "node --test \"test/*.test.ts\"",
     "test": "pnpm run test:unit",

@@ -23,7 +23,10 @@ import {
   findNodesByRole,
 } from 'chromium-annotated-page-content';
 
-const {content} = await client.send('Page.getAnnotatedPageContent');
+// `includeActionableInformation` defaults to true; pass it explicitly if you want geometry/InteractionInfo guarantees
+const {content} = await client.send('Page.getAnnotatedPageContent', {
+  includeActionableInformation: true,
+});
 const apc = decodeAnnotatedPageContent(content);
 
 // Isolate the dominant <main> / <article> landmark (when >= 50% of page text)
@@ -63,6 +66,10 @@ The main entry point re-exports `AnnotatedPageContent` schemas, enums, and types
 ```ts
 import {PageContextSchema, AXTreeUpdateSchema} from 'chromium-annotated-page-content/proto';
 ```
+
+## Examples
+
+See [examples/README.md](https://github.com/paulirish/chromium-clean-markdown/blob/main/packages/apc/examples/README.md) for runnable scripts covering actionable-element filtering, token-budgeted agent snapshots + diffs, semantic PR diffs, and layout-aware E2E tests.
 
 ## Updating Proto Definitions
 
