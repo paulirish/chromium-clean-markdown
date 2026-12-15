@@ -646,7 +646,7 @@ export declare type ContentNode = Message<"optimization_guide.proto.ContentNode"
 export declare const ContentNodeSchema: GenMessage<ContentNode>;
 
 /**
- * Next ID: 31
+ * Next ID: 32
  *
  * @generated from message optimization_guide.proto.ContentAttributes
  */
@@ -849,6 +849,15 @@ export declare type ContentAttributes = Message<"optimization_guide.proto.Conten
    * @generated from field: optimization_guide.proto.RedactionDecision redaction_decision = 29 [features.field_presence = EXPLICIT];
    */
   redactionDecision: RedactionDecision;
+
+  /**
+   * Range bounds, step, and numeric value metadata for native
+   * `<input type="range">`, `<input type="number">`, and ARIA range widgets
+   * (`slider`, `spinbutton`, `progressbar`, `meter`, `scrollbar`).
+   *
+   * @generated from field: optimization_guide.proto.RangeData range_data = 31 [features.field_presence = EXPLICIT];
+   */
+  rangeData?: RangeData | undefined;
 };
 
 /**
@@ -1481,7 +1490,7 @@ export declare type FormInfo = Message<"optimization_guide.proto.FormInfo"> & {
 export declare const FormInfoSchema: GenMessage<FormInfo>;
 
 /**
- * Next ID: 12
+ * Next ID: 14
  *
  * @generated from message optimization_guide.proto.FormControlData
  */
@@ -1571,6 +1580,20 @@ export declare type FormControlData = Message<"optimization_guide.proto.FormCont
    * @generated from field: bool is_readonly = 11 [features.field_presence = EXPLICIT];
    */
   isReadonly: boolean;
+
+  /**
+   * Whether an `<input>` is associated with a `<datalist>` element.
+   *
+   * @generated from field: bool has_datalist = 12 [features.field_presence = EXPLICIT];
+   */
+  hasDatalist: boolean;
+
+  /**
+   * Explicit `aria-autocomplete` attribute value if specified on the control.
+   *
+   * @generated from field: optimization_guide.proto.AriaAutocomplete aria_autocomplete = 13 [features.field_presence = EXPLICIT];
+   */
+  ariaAutocomplete: AriaAutocomplete;
 };
 
 /**
@@ -1908,6 +1931,8 @@ export declare const SelectionSchema: GenMessage<Selection>;
 
 /**
  * Directs the action to a specific Document in a frame in Chrome.
+ * Note: the MES server rejects DocumentIdentifier messages whose serialized
+ * size exceeds 160 bytes; revisit that cap before adding new fields.
  * Next ID: 3
  *
  * @generated from message optimization_guide.proto.DocumentIdentifier
@@ -2222,6 +2247,57 @@ export declare type MathData = Message<"optimization_guide.proto.MathData"> & {
  * Use `create(MathDataSchema)` to create a new message.
  */
 export declare const MathDataSchema: GenMessage<MathData>;
+
+/**
+ * Range bounds and numeric value metadata shared across native
+ * `<input type="range">`, `<input type="number">`, and ARIA range widgets
+ * (`slider`, `spinbutton`, `progressbar`, `meter`, `scrollbar`). Non-finite
+ * values are never populated.
+ * Next ID: 5
+ *
+ * @generated from message optimization_guide.proto.RangeData
+ */
+export declare type RangeData = Message<"optimization_guide.proto.RangeData"> & {
+  /**
+   * Minimum bound (`min` or `aria-valuemin`).
+   *
+   * @generated from field: double min_value = 1 [features.field_presence = EXPLICIT];
+   */
+  minValue: number;
+
+  /**
+   * Maximum bound (`max` or `aria-valuemax`).
+   *
+   * @generated from field: double max_value = 2 [features.field_presence = EXPLICIT];
+   */
+  maxValue: number;
+
+  /**
+   * Numeric current value (`aria-valuenow`, or finite unredacted numeric
+   * value for `<input type="range">` / `<input type="number">`). Native
+   * controls and ARIA `slider`/`spinbutton` controls also carry their string
+   * value in `FormControlData.field_value`, which can differ when
+   * `aria-valuetext` is set (e.g. `"Monday"` in `field_value` vs. `1.0` here).
+   *
+   * @generated from field: double current_value = 3 [features.field_presence = EXPLICIT];
+   */
+  currentValue: number;
+
+  /**
+   * Numeric step increment for `<input type="range">` and
+   * `<input type="number">`. Unset when `step="any"` or for ARIA range
+   * widgets.
+   *
+   * @generated from field: double step = 4 [features.field_presence = EXPLICIT];
+   */
+  step: number;
+};
+
+/**
+ * Describes the message optimization_guide.proto.RangeData.
+ * Use `create(RangeDataSchema)` to create a new message.
+ */
+export declare const RangeDataSchema: GenMessage<RangeData>;
 
 /**
  * Represents the interaction information for the page. This is for top-level
@@ -3665,6 +3741,21 @@ export enum RuleMetadata_ActuationCapability {
    * @generated from enum value: CAPABILITY_EXECUTE_JS = 30;
    */
   CAPABILITY_EXECUTE_JS = 30,
+
+  /**
+   * Allows requesting session-scoped credential tokens for login.
+   *
+   * @generated from enum value: CAPABILITY_REQUEST_LOGIN_CREDENTIALS = 31;
+   */
+  CAPABILITY_REQUEST_LOGIN_CREDENTIALS = 31,
+
+  /**
+   * Allows filling a target field by replacing a credential token on the
+   * client.
+   *
+   * @generated from enum value: CAPABILITY_REPLACE_TOKEN_BEFORE_FILL = 32;
+   */
+  CAPABILITY_REPLACE_TOKEN_BEFORE_FILL = 32,
 }
 
 /**
@@ -5891,7 +5982,7 @@ export declare const AnnotatedPageContentModeSchema: GenEnum<AnnotatedPageConten
  * When adding new types, please also update AIPageContentAttributeType in
  * third_party/blink/public/mojom/content_extraction/ai_page_content.mojom.
  * See crrev.com/c/6072788 for an example.
- * Next ID: 31
+ * Next ID: 32
  *
  * @generated from enum optimization_guide.proto.ContentAttributeType
  */
@@ -6025,6 +6116,13 @@ export enum ContentAttributeType {
    * @generated from enum value: CONTENT_ATTRIBUTE_MATH = 30;
    */
   CONTENT_ATTRIBUTE_MATH = 30,
+
+  /**
+   * Labels, captions, and legends (e.g. <legend>, <caption>, <label>).
+   *
+   * @generated from enum value: CONTENT_ATTRIBUTE_LABEL = 31;
+   */
+  CONTENT_ATTRIBUTE_LABEL = 31,
 }
 
 /**
@@ -6687,6 +6785,43 @@ export enum CoarseAutofillFieldType {
  * Describes the enum optimization_guide.proto.CoarseAutofillFieldType.
  */
 export declare const CoarseAutofillFieldTypeSchema: GenEnum<CoarseAutofillFieldType>;
+
+/**
+ * Explicit `aria-autocomplete` attribute values for a form control.
+ *
+ * @generated from enum optimization_guide.proto.AriaAutocomplete
+ */
+export enum AriaAutocomplete {
+  /**
+   * @generated from enum value: ARIA_AUTOCOMPLETE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ARIA_AUTOCOMPLETE_NONE = 1;
+   */
+  NONE = 1,
+
+  /**
+   * @generated from enum value: ARIA_AUTOCOMPLETE_INLINE = 2;
+   */
+  INLINE = 2,
+
+  /**
+   * @generated from enum value: ARIA_AUTOCOMPLETE_LIST = 3;
+   */
+  LIST = 3,
+
+  /**
+   * @generated from enum value: ARIA_AUTOCOMPLETE_BOTH = 4;
+   */
+  BOTH = 4,
+}
+
+/**
+ * Describes the enum optimization_guide.proto.AriaAutocomplete.
+ */
+export declare const AriaAutocompleteSchema: GenEnum<AriaAutocomplete>;
 
 /**
  * Indicates the type of media in the media data.
