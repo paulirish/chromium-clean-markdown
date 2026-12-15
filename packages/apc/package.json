@@ -1,6 +1,6 @@
 {
   "name": "chromium-annotated-page-content",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Decode, query, and correlate Chromium's AnnotatedPageContent (Page.getAnnotatedPageContent) protobuf with DOMSnapshot.",
   "author": "Paul Irish",
   "license": "Apache-2.0",
