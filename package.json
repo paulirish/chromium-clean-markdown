@@ -48,7 +48,7 @@
     "chromium-annotated-page-content": "workspace:^"
   },
   "optionalDependencies": {
-    "playwright": "1.65.1"
+    "playwright": "1.66.0"
   },
   "devDependencies": {
     "@bufbuild/protobuf": "^2.17.0",
