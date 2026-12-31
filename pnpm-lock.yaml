@@ -38,7 +38,7 @@ importers:
         version: 7.0.2
     optionalDependencies:
       playwright:
-        specifier: 1.65.1
+        specifier: ^1.65.1
         version: 1.65.1
 
   packages/apc:

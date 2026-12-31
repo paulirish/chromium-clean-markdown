@@ -17,6 +17,12 @@ npx chromium-clean-markdown [--json] <URL>
 
 (Or from a local checkout after `pnpm run build`: `node src/index.ts [--json] <URL>`)
 
+If Playwright reports a missing Chromium executable, install only Chromium (skipping Firefox/WebKit):
+
+```bash
+npx playwright install chromium
+```
+
 ### Options:
 * `--json`: Output the raw decoded `AnnotatedPageContent` protobuf as JSON instead of Markdown (Markdown is the default).
 * `--base64-stdin`: Decode a base64-encoded `AnnotatedPageContent` protobuf payload from stdin instead of launching Playwright.

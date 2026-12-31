@@ -15,7 +15,17 @@ export async function capturePage(url: string): Promise<PageCapture> {
   const {chromium} = await import('playwright');
   let browser;
   try {
-    browser = await chromium.launch({channel: 'chromium'});
+    try {
+      browser = await chromium.launch({channel: 'chromium'});
+    } catch (launchError) {
+      if (launchError instanceof Error && launchError.message.includes("Executable doesn't exist")) {
+        throw new Error(
+          `${launchError.message}\n\nTip: install only Chromium (skipping Firefox/WebKit) with:\n    npx playwright install chromium`,
+          {cause: launchError},
+        );
+      }
+      throw launchError;
+    }
     const context = await browser.newContext();
     const page = await context.newPage();
 

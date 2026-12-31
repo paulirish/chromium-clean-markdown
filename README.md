@@ -85,7 +85,7 @@ const proto = decodeAnnotatedPageContent(content);
 const markdown = convertToMarkdown(proto, {domSnapshot});
 ```
 
-**Playwright note:** When launching Chromium yourself, pass `chromium.launch({channel: 'chromium'})` so Playwright uses full Chrome for Testing (`--headless=new`) rather than `chrome-headless-shell`. Also note that `Page.getAnnotatedPageContent` rejects on `about:blank` or empty pages.
+**Playwright note:** If Chromium isn't installed yet, run `npx playwright install chromium` (no need for full `npx playwright install`, which also downloads Firefox and WebKit). When launching Chromium yourself, pass `chromium.launch({channel: 'chromium'})` so Playwright uses full Chrome for Testing (`--headless=new`) rather than `chrome-headless-shell`. Also note that `Page.getAnnotatedPageContent` rejects on `about:blank` or empty pages.
 
 ## Tradeoffs: Visual Extraction vs. HTML Syntax Parsers
 
